@@ -1,0 +1,112 @@
+// Apps Script: sincronização bidirecional das Entradas Pix e Recorrentes.
+// Cole na planilha em Extensões > Apps Script e troque o TOKEN.
+const TOKEN = 'TROQUE-ESTE-TOKEN';
+const ABA = 'Entradas';
+const COLS = ['id', 'tipo', 'desc', 'valor', 'data', 'cat', 'freq', 'upd', 'del'];
+
+function aba_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(ABA);
+  if (!sh) sh = ss.insertSheet(ABA);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(COLS);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function limpa_(x) {
+  return {
+    id: String(x.id),
+    tipo: x.tipo === 'rec' ? 'rec' : 'pix',
+    desc: String(x.desc || ''),
+    valor: Number(x.valor) || 0,
+    data: String(x.data || ''),
+    cat: String(x.cat || ''),
+    freq: String(x.freq || 'm'),
+    upd: Number(x.upd) || 0,
+    del: x.del === true || x.del === 'TRUE' || x.del === 'true'
+  };
+}
+
+function ler_() {
+  const sh = aba_();
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const tz = Session.getScriptTimeZone();
+  return sh.getRange(2, 1, n - 1, COLS.length).getValues()
+    .filter(r => r[0] !== '')
+    .map(r => {
+      const o = {};
+      COLS.forEach((c, i) => o[c] = r[i]);
+      if (o.data instanceof Date) o.data = Utilities.formatDate(o.data, tz, "yyyy-MM-dd'T'HH:mm");
+      return limpa_(o);
+    });
+}
+
+function gravar_(lista) {
+  const sh = aba_();
+  const max = Math.max(sh.getMaxRows() - 1, 1);
+  // id, data e frequência como texto, para o Sheets não converter
+  [1, 5, 7].forEach(c => sh.getRange(2, c, max, 1).setNumberFormat('@'));
+  sh.getRange(2, 1, max, COLS.length).clearContent();
+  if (!lista.length) return;
+  const linhas = lista.map(x => COLS.map(c => x[c]));
+  sh.getRange(2, 1, linhas.length, COLS.length).setValues(linhas);
+}
+
+function sync_(dados) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const m = {};
+    ler_().forEach(x => m[x.id] = x);
+    (dados || []).forEach(x => {
+      if (!x || !x.id) return;
+      x = limpa_(x);
+      const o = m[x.id];
+      if (!o || x.upd > o.upd) m[x.id] = x;   // vence a alteração mais recente
+    });
+    const lista = Object.keys(m).map(k => m[k]);
+    gravar_(lista);
+    return lista;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const b = JSON.parse(e.postData.contents);
+    if (b.token !== TOKEN) return json_({ erro: 'Token inválido' });
+    return json_({ dados: sync_(b.dados) });
+  } catch (err) {
+    return json_({ erro: String(err.message || err) });
+  }
+}
+
+function doGet(e) {
+  if ((e.parameter.token || '') !== TOKEN) return json_({ erro: 'Token inválido' });
+  return json_({ dados: ler_() });
+}
+
+// Edição direta na planilha: marca a linha como alterada agora,
+// para a mudança chegar ao app na próxima sincronização.
+function onEdit(e) {
+  const sh = e.range.getSheet();
+  if (sh.getName() !== ABA || e.range.getRow() < 2) return;
+  if (e.range.getColumn() === 8) return;
+  const ini = e.range.getRow(), qtd = e.range.getNumRows();
+  const agora = Date.now();
+  sh.getRange(ini, 8, qtd, 1).setValues(Array.from({ length: qtd }, () => [agora]));
+}
+
+// Rode uma vez no editor para autorizar o script.
+function autorizar() {
+  aba_();
+}
