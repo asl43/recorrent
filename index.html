@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -26,7 +26,7 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
 .tabs{display:flex;gap:6px;margin-bottom:14px}
 .tabs button{flex:1}
 .tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .big{background:var(--ac);color:#fff;border-radius:14px;padding:16px}
 .big.r{background:var(--rec);color:#fff}
 .big small{opacity:.85;display:block}
@@ -56,6 +56,11 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
 .cfg{display:grid;gap:8px}
 .msg{font-size:.85rem;color:var(--mut)}
 #sync{display:block;color:var(--mut);font-size:.8rem}
+[hidden]{display:none!important}
+.big.c3{background:#2b6cb0}.big.c4{background:#6b46c1}
+input[type=checkbox]{width:auto}
+.chk{display:flex;gap:8px;align-items:center;padding:5px 0}
+summary{cursor:pointer}
 @media(max-width:520px){.hero{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.bars i{transition:height .3s}}
 </style>
@@ -75,33 +80,48 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
   <div style="display:flex;gap:8px"><input id="fq" list="dl" placeholder="Digite ou escolha uma descrição" autocomplete="off"><button id="fx">Limpar</button></div><datalist id="dl"></datalist></div>
 
 <section id="res">
-  <div class="hero">
-    <div class="big"><small>Recebido por Pix neste mês</small><b id="hPix">R$ 0,00</b></div>
-    <div class="big r"><small>Recorrentes previstos no mês</small><b id="hRec">R$ 0,00</b></div>
+  <div class="hero" id="kpis">
+    <div class="big" data-card="pixMes"><small>Recebido por Pix neste mês</small><b id="hPix">R$ 0,00</b></div>
+    <div class="big r" data-card="recMes"><small>Recorrentes previstos no mês</small><b id="hRec">R$ 0,00</b></div>
+    <div class="big" data-card="pixTot"><small>Total lançado em Pix</small><b id="hPixT">R$ 0,00</b><small id="hPixN"></small></div>
+    <div class="big r" data-card="recTot"><small>Total lançado em recorrências</small><b id="hRecT">R$ 0,00</b><small id="hRecN"></small></div>
+    <div id="customs" style="display:contents"></div>
   </div>
-  <div class="hero" style="margin-top:14px">
-    <div class="big"><small>Total lançado em Pix</small><b id="hPixT">R$ 0,00</b><small id="hPixN"></small></div>
-    <div class="big r"><small>Total lançado em recorrências</small><b id="hRecT">R$ 0,00</b><small id="hRecN"></small></div>
-  </div>
-  <div class="card" style="margin-top:14px">
+  <div class="card" data-card="geral" style="margin-top:14px">
     <h2>Total geral no mês (Pix + recorrentes)</h2>
     <b style="font-size:1.4rem" id="hTot">R$ 0,00</b>
   </div>
-  <div class="card">
+  <div class="card" data-card="cont">
     <h2>Contabilização dos lançamentos</h2>
     <div class="per" id="cont"></div>
     <div id="tab" style="margin-top:8px"></div>
     <p class="msg">Cada lançamento novo entra na contagem. Editar não conta de novo e excluir tira da contagem.</p>
   </div>
-  <div class="card">
+  <div class="card" data-card="conv">
     <h2>Recorrentes convertidos para cada período</h2>
     <div class="per" id="per"></div>
     <p class="msg">Cálculo pelo ano real de 365 dias (diário × 365 ÷ 12 para o mensal).</p>
   </div>
-  <div class="card">
+  <div class="card" data-card="graf">
     <h2>Pix recebidos nos últimos 6 meses</h2>
     <div class="bars" id="bars"></div>
   </div>
+  <details class="card" id="pers">
+    <summary><b>Personalizar cards</b></summary>
+    <h2 style="margin-top:12px">Cards visíveis</h2><div id="vis"></div>
+    <h2 style="margin-top:12px">Seus cards</h2><div id="meus"></div>
+    <h2 style="margin-top:12px" id="cTit">Novo card</h2>
+    <div class="form">
+      <div><label for="cn">Título</label><input id="cn" placeholder="Ex.: Pix do João"></div>
+      <div><label for="ct">Tipo</label><select id="ct"><option value="all">Pix e recorrentes</option><option value="pix">Só Pix</option><option value="rec">Só recorrentes</option></select></div>
+      <div><label for="cq">Descrição contém</label><input id="cq" list="dl" placeholder="Vazio = todas" autocomplete="off"></div>
+      <div><label for="cp">Período</label><select id="cp"></select></div>
+      <div><label for="cm">Mostrar</label><select id="cm"><option value="soma">Soma dos valores</option><option value="qtd">Quantidade de lançamentos</option></select></div>
+      <div><label for="cc">Cor</label><select id="cc"><option value="">Verde</option><option value="r">Âmbar</option><option value="c3">Azul</option><option value="c4">Roxo</option></select></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px"><button class="p" id="cs">Salvar card</button><button id="cx" hidden>Cancelar edição</button></div>
+    <p class="msg">Os cards escolhidos ficam salvos neste aparelho.</p>
+  </details>
 </section>
 
 <section id="lan" hidden>
@@ -126,9 +146,11 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
     </div>
   </div>
   <div class="card">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><label for="vp" class="msg">Período dos registros</label><select id="vp" style="max-width:220px"></select></div>
     <div class="flt" id="flt">
       <button data-f="all" class="on">Todas</button><button data-f="pix">Pix</button><button data-f="rec">Recorrentes</button>
     </div>
+    <div class="msg" id="sub" style="margin-bottom:4px"></div>
     <div id="lista"></div>
   </div>
 </section>
@@ -166,6 +188,55 @@ const V=()=>{const q=($('#fq').value||'').trim().toLowerCase();return D.filter(x
 function opcoes(){const l=[...new Set(D.filter(x=>!x.del&&x.desc).map(x=>x.desc))].sort((a,b)=>a.localeCompare(b,'pt-BR'));$('#dl').innerHTML=l.map(d=>`<option value="${esc(d)}">`).join('')}
 $('#fq').oninput=()=>{lista();resumo()};$('#fx').onclick=()=>{$('#fq').value='';lista();resumo()};
 
+/* períodos */
+const PER=[['todos','Todos os períodos'],['dia','Dia atual'],['semana','Semana atual'],['quinzena','Quinzena atual'],['mes','Mês atual'],['ano','Ano atual']];
+function faixa(per){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),d=n.getDate();
+  if(per==='dia')return[new Date(y,m,d),new Date(y,m,d+1)];
+  if(per==='semana'){const a=new Date(y,m,d-(n.getDay()+6)%7);return[a,new Date(y,m,a.getDate()+7)]}
+  if(per==='quinzena')return d<=15?[new Date(y,m,1),new Date(y,m,16)]:[new Date(y,m,16),new Date(y,m+1,1)];
+  if(per==='mes')return[new Date(y,m,1),new Date(y,m+1,1)];
+  if(per==='ano')return[new Date(y,0,1),new Date(y+1,0,1)];
+  return null}
+const noPer=(x,per)=>{const f=faixa(per);if(!f)return true;const t=new Date(x.data);return t>=f[0]&&t<f[1]};
+['#vp','#cp'].forEach(id=>$(id).innerHTML=PER.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join(''));
+$('#vp').value='dia';$('#vp').onchange=()=>lista();
+
+/* cards: escolher quais aparecem e criar os seus */
+let C={oculto:[],custom:[]},editC=null;
+try{C=Object.assign(C,JSON.parse(localStorage.getItem('epr_c')||'{}'))}catch(e){}
+const saveC=()=>{try{localStorage.setItem('epr_c',JSON.stringify(C))}catch(e){}};
+const BUILT=[['pixMes','Pix recebido no mês'],['recMes','Recorrentes previstos no mês'],['pixTot','Total lançado em Pix'],['recTot','Total lançado em recorrências'],['geral','Total geral no mês'],['cont','Contabilização dos lançamentos'],['conv','Recorrentes convertidos por período'],['graf','Pix dos últimos 6 meses']];
+const aplicar=()=>document.querySelectorAll('[data-card]').forEach(e=>e.hidden=C.oculto.includes(e.dataset.card));
+function cartoes(){
+  const T=D.filter(x=>!x.del);
+  $('#customs').innerHTML=C.custom.map(c=>{
+    const q=(c.q||'').toLowerCase();
+    const L=T.filter(x=>(c.tipo==='all'||x.tipo===c.tipo)&&(!q||(x.desc||'').toLowerCase().includes(q))&&noPer(x,c.per));
+    const v=c.m==='qtd'?String(L.length):brl(L.reduce((s,x)=>s+x.valor,0));
+    const pn=(PER.find(p=>p[0]===c.per)||[])[1]||'';
+    return `<div class="big ${c.cor||''}" data-card="${c.id}"><small>${esc(c.titulo)}</small><b>${v}</b><small>${c.m==='qtd'?'':L.length+(L.length===1?' lançamento · ':' lançamentos · ')}${pn}</small></div>`}).join('');
+  $('#vis').innerHTML=[...BUILT,...C.custom.map(c=>[c.id,c.titulo+' (seu card)'])].map(([id,n])=>`<label class="chk"><input type="checkbox" data-v="${id}" ${C.oculto.includes(id)?'':'checked'}> ${esc(n)}</label>`).join('');
+  $('#meus').innerHTML=C.custom.length?C.custom.map(c=>`<div class="row"><div class="i"><div><b>${esc(c.titulo)}</b></div><small>${{all:'Pix e recorrentes',pix:'Pix',rec:'Recorrentes'}[c.tipo]} · ${(PER.find(p=>p[0]===c.per)||[])[1]} · ${c.m==='qtd'?'quantidade':'soma'}${c.q?' · contém "'+esc(c.q)+'"':''}</small></div><button data-ce="${c.id}">Editar</button><button data-cd="${c.id}">Excluir</button></div>`).join(''):'<div class="empty">Você ainda não criou cards.</div>';
+  aplicar();
+}
+$('#vis').onchange=e=>{const id=e.target.dataset.v;if(!id)return;C.oculto=C.oculto.filter(x=>x!==id);if(!e.target.checked)C.oculto.push(id);saveC();aplicar()};
+function limpaC(){editC=null;$('#cn').value='';$('#cq').value='';$('#ct').value='all';$('#cp').value='todos';$('#cm').value='soma';$('#cc').value='';$('#cTit').textContent='Novo card';$('#cx').hidden=true}
+$('#cx').onclick=limpaC;
+$('#cs').onclick=()=>{
+  const t=$('#cn').value.trim();if(!t){alert('Dê um título ao card.');return}
+  const o={id:editC||'u_'+Date.now().toString(36),titulo:t,tipo:$('#ct').value,q:$('#cq').value.trim(),per:$('#cp').value,m:$('#cm').value,cor:$('#cc').value};
+  const i=C.custom.findIndex(c=>c.id===editC);
+  if(i>=0)C.custom[i]=o;else C.custom.push(o);
+  saveC();limpaC();cartoes();
+};
+$('#meus').onclick=e=>{
+  const ed=e.target.dataset.ce,dl=e.target.dataset.cd;
+  if(dl){if(confirm('Excluir este card?')){C.custom=C.custom.filter(c=>c.id!==dl);C.oculto=C.oculto.filter(x=>x!==dl);saveC();cartoes()}return}
+  const c=C.custom.find(x=>x.id===ed);if(!c)return;
+  editC=c.id;$('#cn').value=c.titulo;$('#ct').value=c.tipo;$('#cq').value=c.q||'';$('#cp').value=c.per;$('#cm').value=c.m;$('#cc').value=c.cor||'';
+  $('#cTit').textContent='Editando card';$('#cx').hidden=false;$('#cn').focus();
+};
+
 /* tema */
 function tema(t){document.documentElement.dataset.t=t;$('#tema').textContent=t==='dark'?'Modo claro':'Modo escuro';try{localStorage.setItem('epr_t',t)}catch(e){}}
 let t0='light';try{t0=localStorage.getItem('epr_t')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}
@@ -198,13 +269,14 @@ document.querySelectorAll('#flt button').forEach(b=>b.onclick=()=>{
   filtro=b.dataset.f;document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x===b));lista()});
 function fmtData(s){const d=new Date(s);return isNaN(d)?'':d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}
 function lista(){opcoes();
-  const L=V().filter(x=>filtro==='all'||x.tipo===filtro).sort((a,b)=>b.data.localeCompare(a.data));
+  const L=V().filter(x=>(filtro==='all'||x.tipo===filtro)&&noPer(x,$('#vp').value)).sort((a,b)=>b.data.localeCompare(a.data));
+  $('#sub').textContent=L.length+(L.length===1?' registro':' registros')+' · '+brl(L.reduce((s,x)=>s+x.valor,0));
   $('#lista').innerHTML=L.length?L.map(x=>`<div class="row">
     <span class="tag ${x.tipo}">${x.tipo==='pix'?'Pix':NOMES[x.freq]}</span>
     <div class="i"><div><b>${esc(x.desc)||'Sem descrição'}</b></div><small>${fmtData(x.data)}${x.cat?' · '+esc(x.cat):''}</small></div>
     <span class="v">${brl(x.valor)}</span>
     <button data-e="${x.id}" aria-label="Editar">Editar</button><button data-d="${x.id}" aria-label="Excluir">Excluir</button></div>`).join('')
-    :'<div class="empty">Nenhuma entrada ainda. Use o formulário acima para adicionar.</div>';
+    :'<div class="empty">Nenhuma entrada neste período. Mude o período acima para ver outros registros.</div>';
 }
 $('#lista').onclick=e=>{
   const id=e.target.dataset.e||e.target.dataset.d;if(!id)return;
@@ -234,6 +306,7 @@ function resumo(){const D=V();
   const g={};D.forEach(x=>{const d=x.desc||'Sem descrição',k=x.tipo+'|'+d;(g[k]=g[k]||{t:x.tipo,d,n:0,s:0}).n++;g[k].s+=x.valor});
   const L=Object.values(g).sort((a,b)=>b.n-a.n||b.s-a.s);
   $('#tab').innerHTML=L.length?L.map(x=>`<div class="row"><span class="tag ${x.t}">${x.t==='pix'?'Pix':'Recorrente'}</span><div class="i"><div><b>${esc(x.d)}</b></div><small>${x.n} ${x.n>1?'lançamentos':'lançamento'} · média ${brl(x.s/x.n)}</small></div><span class="v">${brl(x.s)}</span></div>`).join(''):'<div class="empty">Nenhum lançamento ainda.</div>';
+  cartoes();
 }
 
 /* exportar / importar */
