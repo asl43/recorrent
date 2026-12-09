@@ -79,6 +79,10 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
     <div class="big"><small>Recebido por Pix neste mês</small><b id="hPix">R$ 0,00</b></div>
     <div class="big r"><small>Recorrentes previstos no mês</small><b id="hRec">R$ 0,00</b></div>
   </div>
+  <div class="hero" style="margin-top:14px">
+    <div class="big"><small>Total lançado em Pix</small><b id="hPixT">R$ 0,00</b><small id="hPixN"></small></div>
+    <div class="big r"><small>Total lançado em recorrências</small><b id="hRecT">R$ 0,00</b><small id="hRecN"></small></div>
+  </div>
   <div class="card" style="margin-top:14px">
     <h2>Total geral no mês (Pix + recorrentes)</h2>
     <b style="font-size:1.4rem" id="hTot">R$ 0,00</b>
@@ -223,7 +227,9 @@ function resumo(){const D=V();
   const vals=ms.map(d=>D.filter(x=>x.tipo==='pix'&&x.data.slice(0,7)===ym(d)).reduce((s,x)=>s+x.valor,0));
   const mx=Math.max(...vals,1);
   $('#bars').innerHTML=ms.map((d,i)=>`<div><span>${vals[i]?brl(vals[i]).replace(/\s/g,'').replace('R$','').replace(/,\d+$/,''):''}</span><i style="height:${vals[i]/mx*100*0.78}%"></i>${d.toLocaleString('pt-BR',{month:'short'})}</div>`).join('');
-  const px=D.filter(x=>x.tipo==='pix'),sm=a=>a.reduce((s,x)=>s+x.valor,0);
+  const px=D.filter(x=>x.tipo==='pix'),sm=a=>a.reduce((s,x)=>s+x.valor,0),q=n=>n+(n===1?' lançamento':' lançamentos');
+  $('#hPixT').textContent=brl(sm(px));$('#hPixN').textContent=q(px.length);
+  $('#hRecT').textContent=brl(sm(rec));$('#hRecN').textContent=q(rec.length);
   $('#cont').innerHTML=`<div><small>Lançamentos de Pix</small><b>${px.length}</b><small>${brl(sm(px))} no total</small></div><div><small>Recorrências lançadas</small><b>${rec.length}</b><small>${brl(sm(rec))} somando os valores</small></div><div><small>Total de lançamentos</small><b>${D.length}</b></div>`;
   const g={};D.forEach(x=>{const d=x.desc||'Sem descrição',k=x.tipo+'|'+d;(g[k]=g[k]||{t:x.tipo,d,n:0,s:0}).n++;g[k].s+=x.valor});
   const L=Object.values(g).sort((a,b)=>b.n-a.n||b.s-a.s);
