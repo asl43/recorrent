@@ -84,6 +84,12 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
     <b style="font-size:1.4rem" id="hTot">R$ 0,00</b>
   </div>
   <div class="card">
+    <h2>Contabilização dos lançamentos</h2>
+    <div class="per" id="cont"></div>
+    <div id="tab" style="margin-top:8px"></div>
+    <p class="msg">Cada lançamento novo entra na contagem. Editar não conta de novo e excluir tira da contagem.</p>
+  </div>
+  <div class="card">
     <h2>Recorrentes convertidos para cada período</h2>
     <div class="per" id="per"></div>
     <p class="msg">Cálculo pelo ano real de 365 dias (diário × 365 ÷ 12 para o mensal).</p>
@@ -217,6 +223,11 @@ function resumo(){const D=V();
   const vals=ms.map(d=>D.filter(x=>x.tipo==='pix'&&x.data.slice(0,7)===ym(d)).reduce((s,x)=>s+x.valor,0));
   const mx=Math.max(...vals,1);
   $('#bars').innerHTML=ms.map((d,i)=>`<div><span>${vals[i]?brl(vals[i]).replace(/\s/g,'').replace('R$','').replace(/,\d+$/,''):''}</span><i style="height:${vals[i]/mx*100*0.78}%"></i>${d.toLocaleString('pt-BR',{month:'short'})}</div>`).join('');
+  const px=D.filter(x=>x.tipo==='pix'),sm=a=>a.reduce((s,x)=>s+x.valor,0);
+  $('#cont').innerHTML=`<div><small>Lançamentos de Pix</small><b>${px.length}</b><small>${brl(sm(px))} no total</small></div><div><small>Recorrências lançadas</small><b>${rec.length}</b><small>${brl(sm(rec))} somando os valores</small></div><div><small>Total de lançamentos</small><b>${D.length}</b></div>`;
+  const g={};D.forEach(x=>{const d=x.desc||'Sem descrição',k=x.tipo+'|'+d;(g[k]=g[k]||{t:x.tipo,d,n:0,s:0}).n++;g[k].s+=x.valor});
+  const L=Object.values(g).sort((a,b)=>b.n-a.n||b.s-a.s);
+  $('#tab').innerHTML=L.length?L.map(x=>`<div class="row"><span class="tag ${x.t}">${x.t==='pix'?'Pix':'Recorrente'}</span><div class="i"><div><b>${esc(x.d)}</b></div><small>${x.n} ${x.n>1?'lançamentos':'lançamento'} · média ${brl(x.s/x.n)}</small></div><span class="v">${brl(x.s)}</span></div>`).join(''):'<div class="empty">Nenhum lançamento ainda.</div>';
 }
 
 /* exportar / importar */
